@@ -1,0 +1,1 @@
+By default, {% data variables.product.company_short %} blocks the `pull_request_target` event in public repositories. See [AUTOTITLE](/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target).

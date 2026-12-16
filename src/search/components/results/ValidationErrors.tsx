@@ -1,7 +1,8 @@
-import { Flash } from '@primer/react'
-
-import { useTranslation } from 'src/languages/components/useTranslation'
+import { Banner } from '@/frame/components/ui/Banner'
+import { useTranslation } from '@/languages/components/useTranslation'
 import type { SearchValidationErrorEntry } from '../../types'
+
+import styles from './ValidationErrors.module.scss'
 
 interface Props {
   errors: SearchValidationErrorEntry[]
@@ -14,11 +15,11 @@ export function ValidationErrors({ errors }: Props) {
     <div>
       {errors.map((error) => {
         return (
-          <Flash key={error.error} variant="warning" sx={{ margin: '3rem' }}>
+          <Banner key={error.error} variant="warning" className={styles.banner}>
             {t('search_validation_error')}
             <br />
             <code>{error.error}</code>
-          </Flash>
+          </Banner>
         )
       })}
     </div>

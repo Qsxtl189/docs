@@ -12,6 +12,7 @@ export enum EventType {
   preference = 'preference',
   clipboard = 'clipboard',
   print = 'print',
+  tableInteraction = 'tableInteraction',
 }
 
 export type EventProps = {
@@ -24,6 +25,7 @@ export type EventProps = {
     created: string
     page_event_id: string
     referrer: string
+    title?: string
     href: string
     hostname: string
     path: string
@@ -31,33 +33,45 @@ export type EventProps = {
     hash: string
     path_language: string
     path_version: string
+    path_product?: string
     path_article: string
-    path_document_type: string
-    path_type: string
+    page_document_type: string
+    content_type: string
+    docs_team_metrics?: string
     status: number
     is_logged_in: boolean
     dotcom_user: string
     is_staff: boolean
+    octo_client_id?: string
     os: string
     os_version: string
     browser: string
     browser_version: string
+    is_headless: boolean
+    viewport_width?: number
+    viewport_height?: number
+    screen_width?: number
+    screen_height?: number
+    pixel_ratio?: number
+    ip?: string
+    user_agent?: string
     timezone: number
     user_language: string
+    os_preference: string
     application_preference: string
     color_mode_preference: string
-    os_preference: string
     code_display_preference: string
+    experiment_variation?: string
     event_group_key?: string
     event_group_id?: string
-    is_headless: boolean
   }
 }
 
 export type EventPropsByType = {
   [EventType.aiSearchResult]: {
-    // Dynamic JSON string of an array of "link" objects in the form:
-    // [{ "type": "reference" | "inline", "url": "https://..", "product": "issues" | "pages" | ... }, ...]
+    // Dynamic JSON string of an array of link objects:
+    // [{ "type": "reference" | "inline", "url": "https://..",
+    // "product": "issues" | "pages" | ... }, ...]
     ai_search_result_links_json: string
     ai_search_result_provided_answer: boolean
     ai_search_result_response_status: number
@@ -95,15 +109,16 @@ export type EventPropsByType = {
     link_samepage?: boolean
     link_container?: string
   }
-  [EventType.page]: {}
+  [EventType.page]: { type: string } // Deliberately no unique properties.
   [EventType.preference]: {
     preference_name: string
     preference_value: string
   }
-  [EventType.print]: {}
+  [EventType.print]: { type: string } // Deliberately no unique properties.
   [EventType.search]: {
     search_query: string
     search_context?: string
+    search_client?: string
   }
   [EventType.searchResult]: {
     search_result_query: string
@@ -113,12 +128,18 @@ export type EventPropsByType = {
     search_result_url: string
   }
   [EventType.survey]: {
-    survey_token?: string // Honeypot, doesn't exist in schema
+    survey_token?: string // Bot trap field does not exist in schema.
     survey_vote: boolean
     survey_comment?: string
     survey_email?: string
     survey_rating?: number
     survey_comment_language?: string
     survey_connected_event_id?: string
+  }
+  [EventType.tableInteraction]: {
+    table_interaction_name: string
+    table_interaction_type: 'search' | 'filter' | 'sort' | 'paginate' | 'reset'
+    table_interaction_field_name?: string
+    table_interaction_field_value?: string
   }
 }

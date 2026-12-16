@@ -6,9 +6,9 @@ versions:
   fpt: '*'
   ghes: '*'
   ghec: '*'
-topics:
-  - Pages
 shortTitle: Use custom workflows
+category:
+  - Set up a GitHub Pages site
 ---
 
 ## About custom workflows
@@ -26,7 +26,7 @@ To use the action place this snippet under your `jobs` in the desired workflow.
   uses: actions/configure-pages@v5
 ```
 
-This action helps support deployment from any static site generator to {% data variables.product.prodname_pages %}. To make this process less repetitive you can use workflow templates for some of the most widely used static site generators. For more information, see [AUTOTITLE](/actions/learn-github-actions/using-starter-workflows).
+This action helps support deployment from any static site generator to {% data variables.product.prodname_pages %}. To make this process less repetitive you can use workflow templates for some of the most widely used static site generators. For more information, see [AUTOTITLE](/actions/how-tos/write-workflows/use-workflow-templates).
 
 ## Configuring the `upload-pages-artifact` action
 
@@ -37,7 +37,7 @@ To use the action in your current workflow place this snippet under `jobs`.
 ```yaml
 - name: Upload GitHub Pages artifact
 {%- ifversion fpt or ghec %}
-  uses: actions/upload-pages-artifact@v3
+  uses: actions/upload-pages-artifact@v4
 {%- elsif ghes %}
   uses: actions/upload-pages-artifact@v2
 {%- endif %}
@@ -103,7 +103,7 @@ jobs:
           destination: ./_site
       - name: Upload artifact
 {%- ifversion fpt or ghec %}
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
 {%- elsif ghes %}
         uses: actions/upload-pages-artifact@v2
 {%- endif %}
@@ -145,7 +145,7 @@ jobs:
         uses: actions/configure-pages@v5
       - name: Upload Artifact
 {%- ifversion fpt or ghec %}
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
 {%- elsif ghes %}
         uses: actions/upload-pages-artifact@v2
 {%- endif %}
@@ -163,4 +163,4 @@ jobs:
 # ...
 ```
 
-You can define your jobs to be run on different runners, sequentially, or in parallel. For more information, see [AUTOTITLE](/actions/using-jobs).
+You can define your jobs to be run on different runners, sequentially, or in parallel. For more information, see [AUTOTITLE](/actions/how-tos/write-workflows/choose-what-workflows-do).

@@ -1,5 +1,5 @@
 {
-  "sha": "b457d82c2b0f5088913dcd44896a3db352cc1155",
-  "blob-sha": "a08e918ef003ca9b95ddb1ad930e8f333beeb7a9",
-  "targetFilename": "code-security/secret-scanning/introduction/supported-secret-scanning-patterns"
+  "sha": "b68ab4c2355b44a07d40d669fd28da652fe1929e",
+  "blob-sha": "403271a4c5adc2dc195b04553c514833765b388d",
+  "targetFilename": "code-security/reference/secret-security/supported-secret-scanning-patterns"
 }

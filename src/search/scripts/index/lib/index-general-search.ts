@@ -1,6 +1,6 @@
 import { Client } from '@elastic/elasticsearch'
 
-import { languageKeys } from '#src/languages/lib/languages.js'
+import { languageKeys } from '@/languages/lib/languages-server'
 import { getElasticSearchIndex } from '@/search/lib/elasticsearch-indexes'
 import { getElasticsearchClient } from '@/search/lib/helpers/get-client'
 import {
@@ -42,8 +42,10 @@ export async function indexGeneralSearch(sourceDirectory: string, opts: Options)
     throw new Error("Can't combine --language and --not-language")
   }
 
-  const client = getElasticsearchClient(opts.elasticsearchUrl, opts.verbose)
-  await client.ping() // Will throw if not available
+  const client = getElasticsearchClient(opts.elasticsearchUrl, opts.verbose, {
+    requestTimeout: 5 * 60 * 1000,
+  })
+  await client.ping()
 
   let versions: string[] | 'all' = []
   if ('version' in opts) {
@@ -71,7 +73,6 @@ export async function indexGeneralSearch(sourceDirectory: string, opts: Options)
     }
   }
 
-  // Validate
   if (versions !== 'all') {
     for (const version of versions) {
       if (!allIndexVersionOptions.includes(version || '')) {
@@ -98,7 +99,7 @@ export async function indexGeneralSearch(sourceDirectory: string, opts: Options)
     versionsToIndex,
   )
 
-  for (const language of languages) {
+  for (const lang of languages) {
     let count = 0
     for (const versionKey of versionsToIndex) {
       const startTime = new Date()
@@ -106,11 +107,11 @@ export async function indexGeneralSearch(sourceDirectory: string, opts: Options)
       const { indexName, indexAlias } = getElasticSearchIndex(
         'generalSearch',
         versionKey,
-        language,
+        lang,
         opts.indexPrefix || '',
       )
 
-      await indexVersion(client, indexName, indexAlias, language, sourceDirectory, opts)
+      await indexVersion(client, indexName, indexAlias, lang, sourceDirectory, opts)
 
       count++
       if (opts.staggerSeconds && count < versionsToIndex.length - 1) {
@@ -161,6 +162,7 @@ async function indexVersion(
     retries: opts.retries,
     sleepTime: opts.sleepTime * 1000,
     verbose: opts.verbose,
+    idField: 'url',
   })
 
   await updateAlias(client, indexName, indexAlias, opts)

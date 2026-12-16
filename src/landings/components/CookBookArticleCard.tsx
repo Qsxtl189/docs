@@ -1,37 +1,11 @@
-import { Label, LabelGroup, Link } from '@primer/react'
-import {
-  BugIcon,
-  LightBulbIcon,
-  CodeIcon,
-  GearIcon,
-  RocketIcon,
-  BeakerIcon,
-  CopilotIcon,
-  HubotIcon,
-  LogIcon,
-  TerminalIcon,
-  BookIcon,
-  ShieldLockIcon,
-  LockIcon,
-} from '@primer/octicons-react'
+import { Label } from '@primer/react-brand'
+import { clsx } from 'clsx'
+import { Link } from '@/frame/components/Link'
+import { ValidOcticon, getOcticonComponent } from '../lib/octicons'
 
-const Icons = {
-  bug: BugIcon,
-  lightbulb: LightBulbIcon,
-  code: CodeIcon,
-  gear: GearIcon,
-  rocket: RocketIcon,
-  beaker: BeakerIcon,
-  copilot: CopilotIcon,
-  hubot: HubotIcon,
-  log: LogIcon,
-  terminal: TerminalIcon,
-  book: BookIcon,
-  'shield-lock': ShieldLockIcon,
-  lock: LockIcon,
-}
+import styles from './CookBookArticleCard.module.scss'
 
-type IconType = keyof typeof Icons
+type IconType = ValidOcticon
 
 type Props = {
   title: string
@@ -42,22 +16,11 @@ type Props = {
   spotlight?: boolean
   image?: string
   complexity?: string
+  surface?: string
 }
 
 function setImage(image: string, alt: string) {
-  return image ? (
-    <img
-      src={image}
-      alt={alt}
-      style={{
-        backgroundColor: 'gray',
-        marginBottom: 20,
-        borderRadius: 5,
-        width: '100%',
-        height: 'auto',
-      }}
-    />
-  ) : null
+  return image ? <img src={image} alt={alt} className={styles.spotlightImage} /> : null
 }
 const spotlightClasses = 'd-flex flex-column align-items-center'
 export const CookBookArticleCard = ({
@@ -69,16 +32,11 @@ export const CookBookArticleCard = ({
   url,
   spotlight = false,
 }: Props) => {
-  const setIcon = (icon: keyof typeof Icons) => {
-    return Icons[icon] || CopilotIcon
-  }
-
-  const IconComponent = setIcon(icon as keyof typeof Icons)
+  const IconComponent = getOcticonComponent(icon)
   return (
     <div className="m-2">
       <div
-        style={{ minHeight: 200 }}
-        className={spotlight ? spotlightClasses : 'd-flex pb-3 border-bottom'}
+        className={`${styles.cardContainer} ${spotlight ? spotlightClasses : 'd-flex flex-wrap pb-3 border-bottom'}`}
       >
         {spotlight ? setImage(image, title) : null}
         {spotlight
@@ -86,21 +44,30 @@ export const CookBookArticleCard = ({
           : IconComponent && (
               <IconComponent
                 size={48}
-                className="mr-4 bgColor-accent-muted p-3 circle fgColor-accent"
+                className={clsx(
+                  'mr-4',
+                  styles.iconBackdrop,
+                  'p-3',
+                  'circle',
+                  styles.linkAccent,
+                  'flex-shrink-0',
+                )}
               />
             )}
-        <div>
+        <div className="min-width-0 flex-1">
           <h3 className="h4">
-            <Link href={url}>{title}</Link>
+            <Link href={url} className={styles.linkAccent}>
+              {title}
+            </Link>
           </h3>
-          <div className="fgColor-muted mb-3 mt-2">{description}</div>
-          <LabelGroup>
+          <div className={clsx(styles.textMuted, 'mb-3', 'mt-2')}>{description}</div>
+          <div className={styles.labelGroup}>
             {tags.map((tag, index) => (
-              <Label key={index} variant="accent" sx={{ mr: 1 }} size="small">
+              <Label key={index} color="blue" className={styles.label} size="small">
                 {tag}
               </Label>
             ))}
-          </LabelGroup>
+          </div>
         </div>
       </div>
     </div>

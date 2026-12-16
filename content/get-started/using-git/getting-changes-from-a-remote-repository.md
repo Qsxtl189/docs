@@ -12,6 +12,8 @@ versions:
   ghes: '*'
   ghec: '*'
 shortTitle: Get changes from a remote
+category:
+  - Work with Git
 ---
 ## Options for getting changes
 
@@ -26,7 +28,7 @@ $ git clone https://{% data variables.product.product_url %}/USERNAME/REPOSITORY
 # Clones a repository to your computer
 ```
 
-You can choose from [several different URLs](/get-started/git-basics/about-remote-repositories) when cloning a repository. While logged in to {% data variables.product.prodname_dotcom %}, these URLs are available on the main page of the repository when you click **{% octicon "code" aria-hidden="true" %} Code**.
+You can choose from [several different URLs](/get-started/git-basics/about-remote-repositories) when cloning a repository. While logged in to {% data variables.product.prodname_dotcom %}, these URLs are available on the main page of the repository when you click **{% octicon "code" aria-hidden="true" aria-label="code" %} Code**.
 
   ![Screenshot of the main page of a repository. A green "Code" button is outlined in orange and expanded to show the HTTPS URL for the repository.](/assets/images/help/repository/remotes-url-global-nav-update.png)
 
@@ -76,7 +78,7 @@ $ git pull REMOTE-NAME BRANCH-NAME
 
 Because `pull` performs a merge on the retrieved changes, you should ensure that
 your local work is committed before running the `pull` command. If you run into
-[a merge conflict](/pull-requests/collaborating-with-pull-requests/addressing-merge-conflicts/resolving-a-merge-conflict-using-the-command-line)
+[a merge conflict](/pull-requests/how-tos/merge-and-close-pull-requests/resolving-a-merge-conflict-using-the-command-line)
 you cannot resolve, or if you decide to quit the merge, you can use `git merge --abort`
 to take the branch back to where it was in before you pulled.
 

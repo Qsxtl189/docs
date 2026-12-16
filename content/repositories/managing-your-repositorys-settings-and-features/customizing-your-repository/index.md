@@ -1,12 +1,10 @@
 ---
 title: Customizing your repository
-intro: You can choose the way your repository appears by customizing your repository.
+intro: You can customize your repository's appearance and configure how people and tools work with it.
 versions:
   fpt: '*'
   ghes: '*'
   ghec: '*'
-topics:
-  - Repositories
 children:
   - /about-readmes
   - /licensing-a-repository
@@ -16,5 +14,6 @@ children:
   - /about-code-owners
   - /about-repository-languages
   - /about-citation-files
+  - /about-dot-github-directories-and-repositories
 shortTitle: Customize your repository
 ---

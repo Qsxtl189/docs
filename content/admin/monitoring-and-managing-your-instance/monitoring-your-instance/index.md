@@ -11,18 +11,19 @@ redirect_from:
   - /admin/monitoring-managing-and-updating-your-instance/monitoring-your-instance
 versions:
   ghes: '*'
-topics:
-  - Enterprise
 children:
+  - /about-monitoring-your-instance
   - /about-the-monitor-dashboards
+  - /monitoring-your-instance-with-ghe-monitor
+  - /analyze-git-traffic
   - /recommended-alert-thresholds
-  - /setting-up-external-monitoring
-  - /configuring-collectd-for-your-instance
-  - /collectd-metrics-for-github-enterprise-server
+  - /opentelemetry-metrics
+  - /collectd-metrics
   - /monitoring-using-snmp
   - /about-system-logs
+  - /about-support-bundles
   - /troubleshooting-resource-allocation-problems
   - /generating-a-health-check-for-your-enterprise
-  - /exporting-and-scraping-prometheus-metrics
+
 shortTitle: Monitor your instance
 ---

@@ -1,16 +1,18 @@
 ---
 title: Applying to be a GitHub Campus Expert
-intro: 'As a student, you can apply to be a {% data variables.product.prodname_student_leader_program_singular %} to gain new skills and grow your college’s technical community.'
+intro: "As a student, you can apply to be a {% data variables.product.prodname_student_leader_program_singular %} to gain new skills and grow your college's technical community."
 versions:
   fpt: '*'
 shortTitle: Apply to Campus Experts
 redirect_from:
   - /education/explore-the-benefits-of-teaching-and-learning-with-github-education/use-github-at-your-educational-institution/applying-to-be-a-github-campus-expert
+category:
+  - Participate in campus and community programs
 ---
 
 ## Applying to the {% data variables.product.prodname_student_leader_program %} program
 
-To apply to the {% data variables.product.prodname_student_leader_program %} program, you must first submit an application form, then submit a video resume. Applications to the program open in February and August, and you’ll have a full month to apply.
+To apply to the {% data variables.product.prodname_student_leader_program %} program, you must first submit an application form, then submit a video resume. Applications to the program open every July, and you’ll have a full month to apply.
 
 > [!NOTE]
 > The application process helps us get to know the applicant. Here are some things we want to learn about you:
@@ -27,7 +29,6 @@ To become a {% data variables.product.prodname_student_leader_program_singular %
 * Be at least 18 years of age.
 * Be enrolled in a formal higher education institution.
 * Have more than one year left as a student before graduating.
-* Not be enrolled in the {% data variables.product.prodname_dotcom %} Campus Advisors Program.
 * Validate your student status through the [{% data variables.product.prodname_student_pack %}](https://education.github.com/pack).
 
 ### Submitting your application form

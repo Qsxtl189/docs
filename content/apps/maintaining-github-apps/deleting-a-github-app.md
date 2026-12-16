@@ -11,8 +11,8 @@ versions:
   fpt: '*'
   ghes: '*'
   ghec: '*'
-topics:
-  - GitHub Apps
+category:
+  - Maintain and share your app
 ---
 
 > [!NOTE]
@@ -27,7 +27,7 @@ When you delete a {% data variables.product.prodname_github_app %} registration,
 {% ifversion ghec or fpt %}
 
 > [!NOTE]
-> If your {% data variables.product.prodname_github_app %} is published on {% data variables.product.prodname_marketplace %}, you must remove your app from {% data variables.product.prodname_marketplace %} before you can delete your app. For more information, see [AUTOTITLE](/apps/publishing-apps-to-github-marketplace/listing-an-app-on-github-marketplace/deleting-your-github-app-listing-from-github-marketplace).
+> If your {% data variables.product.prodname_github_app %} is published on {% data variables.product.prodname_marketplace %}, you must remove your app from {% data variables.product.prodname_marketplace %} before you can delete your app. For more information, see [AUTOTITLE](/apps/github-marketplace/listing-an-app-on-github-marketplace/deleting-your-app-listing-from-github-marketplace).
 
 {% endif %}
 
@@ -41,4 +41,4 @@ When you delete a {% data variables.product.prodname_github_app %} registration,
 1. In the confirmation box, type the name of the {% data variables.product.prodname_github_app %} to confirm you want to delete it.
 1. Click **I understand the consequences, delete this {% data variables.product.prodname_github_app %}**.
 
-These steps only delete your {% data variables.product.prodname_github_app %} registration, and all of the organization and account installations it may have. They do not delete any code that you wrote for your app. However, any code that relies on your {% data variables.product.prodname_github_app %}'s credentials will no longer function.
+These steps only delete your {% data variables.product.prodname_github_app %} registration, and all of the installations it may have. They do not delete any code that you wrote for your app. However, any code that relies on your {% data variables.product.prodname_github_app %}'s credentials will no longer function.

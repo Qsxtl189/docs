@@ -1,30 +1,31 @@
 import { createHmac } from 'crypto'
-import { Agent } from 'node:https'
-import got from 'got'
+import { fetchWithRetry } from '@/frame/lib/fetch-utils'
 import { isNil } from 'lodash-es'
-import statsd from 'src/observability/lib/statsd.js'
-import { report } from 'src/observability/lib/failbot.js'
-import { MAX_REQUEST_TIMEOUT } from 'src/frame/lib/constants.js'
+import statsd, { adaptForTimer } from '@/observability/lib/statsd'
+import { report } from '@/observability/lib/failbot'
+import { MAX_REQUEST_TIMEOUT } from '@/frame/lib/constants'
+import { createLogger } from '@/observability/logger'
+
+const logger = createLogger(import.meta.url)
 
 const TIME_OUT_TEXT = 'ms has passed since batch creation'
 const SERVER_DISCONNECT_TEXT = 'The server disconnected before a response was received'
 const X_HYDRO_APP = 'docs-production'
-const CLUSTER = 'potomac' // We only have ability to publish externally to potomac cluster
-const TIMEOUT = MAX_REQUEST_TIMEOUT - 1000 // Limit because Express will terminate at MAX_REQUEST_TIMEOUT
-const RETRIES = 0 // We care about aggregate statistics; a few dropped events isn't a big deal
-const httpsAgent = new Agent({ keepAlive: true, maxSockets: 32 }) // keepAlive: https://gh.io/AAk2qio -- 32: https://bit.ly/3Tywd1U
+const CLUSTER = 'potomac' // Docs can publish externally only to the Potomac cluster.
+const TIMEOUT = MAX_REQUEST_TIMEOUT - 1000 // Express terminates at MAX_REQUEST_TIMEOUT.
+const RETRIES = 0 // Aggregate statistics can tolerate a few dropped events.
 const { NODE_ENV, HYDRO_SECRET, HYDRO_ENDPOINT } = process.env
 const inProd = NODE_ENV === 'production'
 
 if (inProd && (isNil(HYDRO_SECRET) || isNil(HYDRO_ENDPOINT))) {
-  console.warn(
+  logger.warn(
     'Running in production but HYDRO_SECRET and HYDRO_ENDPOINT environment variables are not set.',
   )
 }
 
-type EventT = {
+export type EventT = {
   schema: string
-  value: Record<string, any>
+  value: Record<string, unknown>
 }
 
 async function _publish(
@@ -40,28 +41,35 @@ async function _publish(
     events: events.map(({ schema, value }) => ({
       cluster: CLUSTER,
       schema,
-      value: JSON.stringify(value), // We must double-encode the value property
+      value: JSON.stringify(value), // Hydro requires the value property to be double-encoded.
     })),
   })
   const token = createHmac('sha256', secret).update(requestBody).digest('hex')
 
-  const response = await got.post(endpoint, {
-    body: requestBody,
-    agent: { https: httpsAgent },
-    headers: {
-      Authorization: `Hydro ${token}`,
-      'Content-Type': 'application/json',
-      'X-Hydro-App': X_HYDRO_APP,
+  // Native fetch cannot use custom HTTPS agents; use undici.fetch for keepAlive or maxSockets.
+  const response = await fetchWithRetry(
+    endpoint,
+    {
+      method: 'POST',
+      body: requestBody,
+      headers: {
+        Authorization: `Hydro ${token}`,
+        'Content-Type': 'application/json',
+        'X-Hydro-App': X_HYDRO_APP,
+      },
     },
-    throwHttpErrors: false,
-    retry: { limit: RETRIES },
-    timeout: { request: TIMEOUT },
-  })
-  const { statusCode, body } = response
+    {
+      retries: RETRIES,
+      timeout: TIMEOUT,
+      throwHttpErrors: false,
+    },
+  )
+  const statusCode = response.status
+  const body = await response.text()
 
   statsd.increment('hydro.response_code.all', 1, [`response_code:${statusCode}`])
 
-  // Track 3xx and 4xx in Sentry; 5xx is tracked separately from the Docs project
+  // Report eligible 3xx and 4xx responses to Failbot in production; Docs monitors 5xx separately.
   if (
     statusCode >= 300 &&
     statusCode < 500 &&
@@ -70,6 +78,12 @@ async function _publish(
   ) {
     const error = new Error(`Failed to send event to Hydro (${statusCode})`)
     if (inProd) {
+      logger.error('Failed to send event to Hydro', {
+        error,
+        statusCode,
+        body,
+        requestBody,
+      })
       report(error, { statusCode, body, requestBody })
     } else {
       throw error
@@ -79,4 +93,6 @@ async function _publish(
   return response
 }
 
-export const publish = statsd.asyncTimer(_publish, 'hydro.response_time')
+const _publishTimed = statsd.asyncTimer(adaptForTimer(_publish), 'hydro.response_time')
+export const publish: typeof _publish = (...args) =>
+  _publishTimed(...(args as Parameters<typeof _publish>))

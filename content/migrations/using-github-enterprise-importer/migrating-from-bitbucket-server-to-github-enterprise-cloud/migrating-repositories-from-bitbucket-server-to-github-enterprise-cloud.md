@@ -10,6 +10,8 @@ defaultTool: cli
 redirect_from:
   - /early-access/enterprise-importer/migrating-repositories-with-github-enterprise-importer/migrating-repositories-from-bitbucket-server-to-github-enterprise-cloud
   - /migrations/using-github-enterprise-importer/migrating-repositories-with-github-enterprise-importer/migrating-repositories-from-bitbucket-server-to-github-enterprise-cloud
+category:
+  - Run an enterprise migration
 ---
 
 ## About repository migrations with {% data variables.product.prodname_importer_proper_name %}
@@ -19,7 +21,7 @@ You can migrate individual repositories or all repositories from a BitBucket Ser
 At this time, migrating from Bitbucket Server with the {% data variables.product.prodname_dotcom %} API is not supported.
 
 {% ifversion repo-rules-enterprise %}
-{% data reusables.enterprise-migration-tool.deploy-key-bypass %}
+{% data reusables.enterprise-migration-tool.repository-migrations-bypass %}
 {% endif %}
 
 ## Prerequisites
@@ -94,13 +96,19 @@ You will first generate an archive of the data you want to migrate and push the 
 
 Before you can run a migration, you need to set up a storage container with your chosen cloud provider to store your data.
 
+### Using {% data variables.product.prodname_ghos %}
+
+If you do not want to set up and provide {% data variables.product.prodname_importer_proper_name %} with access to a blob storage account behind your firewall, you can migrate repositories with {% data variables.product.prodname_ghos %} using the `--use-github-storage` flag. To do so, you must be running v1.9.0 (or higher) of {% data variables.product.prodname_bbs2gh_cli %}.
+
+For security purposes, {% data variables.product.prodname_ghos %} is explicitly write-only, and downloads from {% data variables.product.prodname_ghos %} are not possible. After a migration is complete, the repository archives are immediately deleted. If an archive is uploaded and not used in a migration, the archive is deleted after 7 days.
+
 ### Setting up an AWS S3 storage bucket
 
 {% data reusables.enterprise-migration-tool.set-up-aws-bucket %}
 
 {% data reusables.enterprise-migration-tool.aws-credentials-cli %}
 
-### Setting up an Azure Blob Storage storage account
+### Setting up an Azure Blob Storage account
 
 {% data reusables.enterprise-migration-tool.set-up-azure-storage-account %}
 
@@ -143,10 +151,12 @@ gh bbs2gh migrate-repo --bbs-server-url BBS-SERVER-URL \
   --ssh-user SSH-USER --ssh-private-key PATH-TO-KEY
   # If your Bitbucket Server instance runs on Windows:
   --smb-user SMB-USER
-  # If you're using AWS S3 as your blob storage provider:
+  # If you are using AWS S3 as your blob storage provider:
   --aws-bucket-name AWS-BUCKET-NAME
   # If you are running a Bitbucket Data Center cluster or your Bitbucket Server is behind a load balancer:
   --archive-download-host ARCHIVE-DOWNLOAD-HOST
+  # If you are using GitHub owned blob storage:
+  --use-github-storage
 ```
 
 {% data reusables.enterprise-migration-tool.placeholder-table %}
@@ -163,7 +173,7 @@ gh bbs2gh migrate-repo --bbs-server-url BBS-SERVER-URL \
 {% data reusables.enterprise-migration-tool.archive-download-host-placeholder %}
 
 > [!NOTE]
-> If you get an error mentioning `Renci.SshNet`, then the CLI is having issues making an SFTP connection to your server to download your migration archive. For information about how to troubleshoot these issues, see [AUTOTITLE](/migrations/using-github-enterprise-importer/completing-your-migration-with-github-enterprise-importer/troubleshooting-your-migration-with-github-enterprise-importer#cipher-name-is-not-supported).
+> If you get an error mentioning `Renci.SshNet`, then the CLI is having issues making an SFTP connection to your server to download your migration archive. For information about how to troubleshoot these issues, see [AUTOTITLE](/migrations/troubleshooting/troubleshooting-your-migration-with-github-enterprise-importer#cipher-name-is-not-supported-error).
 
 ### Downloading the migration archive manually
 
@@ -196,7 +206,7 @@ Your migration archive will be generated, and its path will be printed in the co
 instance at $BITBUCKET_SHARED_HOME/data/migration/export/Bitbucket_export_9.tar
 ```
 
-In general, `$BITBUCKET_SHARED_HOME` will be set to `/var/atlassian/application-data/bitbucket/shared` on Linux and `C:\Atlassian\ApplicationData\Bitbucket\Shared` on Windows, but this may differ depending on your server configuration. To help you identify your shared home directory, see [AUTOTITLE](/migrations/using-github-enterprise-importer/completing-your-migration-with-github-enterprise-importer/troubleshooting-your-migration-with-github-enterprise-importer#source-export-archive-does-not-exist-error).
+In general, `$BITBUCKET_SHARED_HOME` will be set to `/var/atlassian/application-data/bitbucket/shared` on Linux and `C:\Atlassian\ApplicationData\Bitbucket\Shared` on Windows, but this may differ depending on your server configuration. To help you identify your shared home directory, see [AUTOTITLE](/migrations/troubleshooting/troubleshooting-your-migration-with-github-enterprise-importer#source-export-archive-does-not-exist-error).
 
 Download the migration archive from your Bitbucket Server instance, and store the archive on the machine where you're running the {% data variables.product.prodname_cli %}.
 
@@ -208,7 +218,7 @@ gh bbs2gh migrate-repo --archive-path ARCHIVE-PATH \
   --bbs-server-url BBS-SERVER-URL \
   --bbs-project PROJECT \
   --bbs-repo CURRENT-NAME \
-  # If you're using AWS S3 as your blob storage provider:
+  # If you are using AWS S3 as your blob storage provider:
   --aws-bucket-name AWS-BUCKET-NAME
   # If you are migrating to {% data variables.enterprise.data_residency_site %}:
   --target-api-url TARGET-API-URL
@@ -258,6 +268,8 @@ gh bbs2gh generate-script --bbs-server-url BBS-SERVER-URL \
   --smb-user SMB-USER
   # If you are running a Bitbucket Data Center cluster or your Bitbucket Server is behind a load balancer:
   --archive-download-host ARCHIVE-DOWNLOAD-HOST
+  # If you are using GitHub owned blob storage:
+  --use-github-storage
 ```
 
 {% data reusables.enterprise-migration-tool.download-migration-logs-flag %}

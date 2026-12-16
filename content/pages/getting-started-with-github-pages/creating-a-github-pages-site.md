@@ -13,12 +13,12 @@ versions:
   fpt: '*'
   ghes: '*'
   ghec: '*'
-topics:
-  - Pages
 shortTitle: Create a GitHub Pages site
+category:
+  - Set up a GitHub Pages site
 ---
 
-{% data reusables.pages.org-owners-can-restrict-pages-creation %}
+
 
 ## Creating a repository for your site
 
@@ -51,11 +51,11 @@ shortTitle: Create a GitHub Pages site
 {% data reusables.repositories.sidebar-settings %}
 {% data reusables.pages.sidebar-pages %}
 {%- ifversion ghec %}
-1. Optionally, if you're publishing a project site from a private or internal repository, choose the visibility for your site. Under "{% data variables.product.prodname_pages %}", select the visibility dropdown menu, then select public or private.
+1. Optionally, if you're publishing a project site from a private or internal repository, choose the visibility for your site. Under "{% data variables.product.prodname_pages %}," select the visibility dropdown menu, then select public or private.
    ![Screenshot of Pages settings for a repository. The visibility dropdown, currently set to "Private," is outlined in dark orange.](/assets/images/help/pages/public-or-private-visibility.png)
    {% indented_data_reference reusables.pages.privately-publish-ghec-only spaces=3 %}
 {%- endif %}
-1. To see your published site, under "{% data variables.product.prodname_pages %}", click **{% octicon "link-external" aria-hidden="true" %} Visit site**.
+1. To see your published site, under "{% data variables.product.prodname_pages %}," click **{% octicon "link-external" aria-hidden="true" aria-label="link-external" %} Visit site**.
 
 {% data reusables.pages.twenty-minutes-to-publish %}
 {% data reusables.pages.admin-must-push %}
@@ -86,6 +86,6 @@ You can also add a theme to customize your site’s look and feel. For more info
 
 * [AUTOTITLE](/pages/setting-up-a-github-pages-site-with-jekyll/about-github-pages-and-jekyll).
 * [AUTOTITLE](/pages/setting-up-a-github-pages-site-with-jekyll/troubleshooting-jekyll-build-errors-for-github-pages-sites)
-* [AUTOTITLE](/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-and-deleting-branches-within-your-repository)
+* [AUTOTITLE](/pull-requests/how-tos/commit-changes/managing-branches-within-your-repository)
 * [AUTOTITLE](/repositories/working-with-files/managing-files/creating-new-files)
 * [AUTOTITLE](/pages/getting-started-with-github-pages/troubleshooting-404-errors-for-github-pages-sites)

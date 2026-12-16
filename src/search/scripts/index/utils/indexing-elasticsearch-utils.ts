@@ -9,7 +9,6 @@ import {
   DEFAULT_SLEEPTIME_SECONDS,
   SNOWBALL_LANGUAGES,
 } from '@/search/scripts/index/utils/constants'
-import { safeUrlDisplay } from '@/search/lib/helpers/strings'
 
 import type { Records } from '@/search/scripts/index/types'
 
@@ -17,6 +16,8 @@ type Options = {
   retries?: number
   sleepTime?: number
   verbose?: boolean
+  // Record field to use as the document _id, so a retried bulk overwrites documents instead of duplicating them.
+  idField?: string
 }
 
 export async function createIndex(
@@ -36,16 +37,10 @@ export async function populateIndex(
   client: Client,
   indexAlias: string,
   indexName: string,
-  records: any[],
+  records: Record<string, unknown>[],
   options: Options,
 ) {
   console.log(chalk.yellow(`\nIndexing ${chalk.bold(indexName)}`))
-  const bulkOperations = records.flatMap((doc) => [{ index: { _index: indexAlias } }, doc])
-
-  const bulkOptions = {
-    refresh: false,
-    timeout: '5m',
-  }
 
   const attempts = options.retries || 0
   const sleepTime = options.sleepTime || DEFAULT_SLEEPTIME_SECONDS * 1000
@@ -57,15 +52,28 @@ export async function populateIndex(
   const t0 = new Date()
   const bulkResponse = await retryOnErrorTest(
     (error) => error instanceof errors.ResponseError && error.meta.statusCode === 429,
-    () => client.bulk({ operations: bulkOperations, ...bulkOptions }),
+    () =>
+      client.helpers.bulk({
+        datasource: records,
+        onDocument: (doc) => {
+          const id = options.idField ? doc[options.idField] : undefined
+          return { index: { _index: indexAlias, ...(typeof id === 'string' ? { _id: id } : {}) } }
+        },
+        // Keep bulk requests under 4 MB, because larger requests can return 429 from Elasticsearch.
+        flushBytes: 4 * 1024 * 1024,
+        concurrency: 2,
+        refreshOnCompletion: true,
+        timeout: '5m',
+        // Use retryOnErrorTest instead of bulk retries and wait to control timing and logging.
+      }),
     {
       attempts,
       sleepTime,
-      onError: (_, attempts, sleepTime) => {
+      onError: (_, remainingAttempts, sleepMs) => {
         console.warn(
           chalk.yellow(
-            `Failed to bulk index ${indexName}. Will attempt ${attempts} more times (after ${
-              sleepTime / 1000
+            `Failed to bulk index ${indexName}. Will attempt ${remainingAttempts} more times (after ${
+              sleepMs / 1000
             }s sleep).`,
           ),
         )
@@ -73,8 +81,8 @@ export async function populateIndex(
     },
   )
 
-  if (bulkResponse.errors) {
-    console.error(`Bulk response errors: ${bulkResponse.errors}`)
+  if (bulkResponse.failed > 0) {
+    console.error(`Bulk response failed: ${bulkResponse.failed} documents failed`)
     throw new Error('Bulk errors happened.')
   }
   const t1 = new Date()
@@ -116,8 +124,7 @@ export async function updateAlias(
 
   const indices = await retryOnErrorTest(
     (error) => {
-      // 404 can happen when you're trying to get an index that
-      // doesn't exist. ...yet!
+      // A 404 can mean the index does not exist yet, so retry cat.indices.
       return error instanceof errors.ResponseError && error.meta.statusCode === 404
     },
     () => client.cat.indices({ format: 'json' }),
@@ -137,7 +144,7 @@ export async function updateAlias(
   )
 
   for (const index of indices) {
-    if (index.index !== indexAlias && index.index.startsWith(indexName)) {
+    if (index.index && index.index !== indexAlias && index.index.startsWith(indexName)) {
       aliasUpdates.push({ remove_index: { index: index.index } })
       console.log('Deleting old index', index.index)
     }
@@ -155,8 +162,8 @@ export function printSuccess(indexName: string, startTime: Date, verbose = false
   )
 
   if (verbose) {
-    console.log(`To view index: ${safeUrlDisplay(`<elasticsearch-url>/${indexName}`)}`)
-    console.log(`To search index: ${safeUrlDisplay(`<elasticsearch-url>/${indexName}/_search`)}`)
+    console.log(`To view index: <elasticsearch-url>/${indexName}`)
+    console.log(`To search index: <elasticsearch-url>/${indexName}/_search`)
   }
 }
 

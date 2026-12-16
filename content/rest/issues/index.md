@@ -12,12 +12,13 @@ versions:
   fpt: '*'
   ghes: '*'
   ghec: '*'
-topics:
-  - API
 children:
+  - /artifacts
   - /assignees
   - /comments
   - /events
+  - /issue-dependencies
+  - /issue-field-values
   - /issues
   - /labels
   - /milestones

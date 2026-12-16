@@ -1,4 +1,4 @@
-// eslint-disable-next-line import/no-extraneous-dependencies
+import * as core from '@actions/core'
 import { graphql } from '@octokit/graphql'
 
 import {
@@ -10,11 +10,60 @@ import {
   generateUpdateProjectV2ItemFieldMutation,
   getFeature,
   getSize,
-} from './projects.js'
+  type ProjectV2Data,
+  type ItemData,
+} from './projects'
+
+// Copilot PRs use their first non-Copilot assignee as the human contributor.
+function getCopilotAuthorInfo(data: ItemData): {
+  isCopilotAuthor: boolean
+  copilotAssignee: string
+} {
+  const item = data.item
+
+  const isCopilotAuthor = !!(
+    item.__typename === 'PullRequest' &&
+    item.author &&
+    item.author.login === 'copilot-swe-agent'
+  )
+
+  // copilot-swe-agent is usually an assignee too, so skip it.
+  let copilotAssignee = ''
+  if (isCopilotAuthor && item.assignees && item.assignees.nodes) {
+    const assigneeLogins = item.assignees.nodes
+      .map((assignee) => assignee.login)
+      .filter((login) => login !== 'copilot-swe-agent')
+
+    copilotAssignee = assigneeLogins.length > 0 ? assigneeLogins[0] : ''
+  }
+
+  return { isCopilotAuthor, copilotAssignee: copilotAssignee || '' }
+}
+
+// The value for the board's "Contributor" field, which depends on whether
+// Copilot authored the PR and whether the author is a first-time contributor.
+function getAuthorFieldValue(
+  isCopilotAuthor: boolean,
+  copilotAssignee: string,
+  firstTimeContributor: boolean | undefined,
+): string {
+  if (isCopilotAuthor) {
+    return copilotAssignee ? `Copilot + ${copilotAssignee}` : 'Copilot'
+  }
+
+  const authorLogin = process.env.AUTHOR_LOGIN || ''
+
+  if (firstTimeContributor) {
+    return authorLogin
+      ? `${authorLogin} (:star: first time contributor)`
+      : ':star: first time contributor'
+  }
+
+  return authorLogin
+}
 
 async function run() {
-  // Get info about the docs-content review board project
-  const data: Record<string, any> = await graphql(
+  const data = (await graphql(
     `
       query ($organization: String!, $projectNumber: Int!, $id: ID!) {
         organization(login: $organization) {
@@ -48,6 +97,14 @@ async function run() {
                 path
               }
             }
+            author {
+              login
+            }
+            assignees(first: 10) {
+              nodes {
+                login
+              }
+            }
           }
         }
       }
@@ -60,12 +117,14 @@ async function run() {
         authorization: `token ${process.env.TOKEN}`,
       },
     },
+  )) as ProjectV2Data & ItemData
+
+  const projectID = data.organization.projectV2.id
+  core.info(
+    `Processing ${data.item.__typename} ${process.env.ITEM_NODE_ID} from ${process.env.REPO} ` +
+      `by ${process.env.AUTHOR_LOGIN || '(unknown author)'} for project ${process.env.PROJECT_NUMBER}`,
   )
 
-  // Get the project ID
-  const projectID = data.organization.projectV2.id
-
-  // Get the ID of the fields that we want to populate
   const datePostedID = findFieldID('Date posted', data)
   const reviewDueDateID = findFieldID('Review due date', data)
   const statusID = findFieldID('Status', data)
@@ -74,25 +133,32 @@ async function run() {
   const sizeTypeID = findFieldID('Size', data)
   const authorID = findFieldID('Contributor', data)
 
-  // Get the ID of the single select values that we want to set
   const readyForReviewID = findSingleSelectID('Ready for review', 'Status', data)
   const hubberTypeID = findSingleSelectID('Hubber or partner', 'Contributor type', data)
   const docsMemberTypeID = findSingleSelectID('Docs team', 'Contributor type', data)
   const osContributorTypeID = findSingleSelectID('OS contributor', 'Contributor type', data)
 
-  // Add the PR to the project
   const newItemID = await addItemToProject(process.env.ITEM_NODE_ID || '', projectID)
+  core.info(`Added to project as item ${newItemID}`)
 
-  // Determine the feature and size
   const feature = getFeature(data)
   const size = getSize(data)
   const sizeType = findSingleSelectID(size, 'Size', data)
 
-  // If this is the OS repo, determine if this is a first time contributor
-  // If yes, set the author to 'first time contributor' instead of to the author login
+  // Bot logins such as dependabot[bot] cannot be resolved as regular GitHub users.
+  const isBotAuthor = (process.env.AUTHOR_LOGIN || '').endsWith('[bot]')
+
+  // The REST login for Copilot-authored PRs is "Copilot", which is not a User either.
+  const { isCopilotAuthor, copilotAssignee } = getCopilotAuthorInfo(data)
+  const copilotAssigneeLog = isCopilotAuthor
+    ? `, copilot assignee=${copilotAssignee || '(none)'}`
+    : ''
+  core.info(`Author checks: bot=${isBotAuthor}, copilot=${isCopilotAuthor}${copilotAssigneeLog}`)
+
+  // github/docs PRs from new human contributors are flagged as first time contributors next to the login.
   let firstTimeContributor
-  if (process.env.REPO === 'github/docs') {
-    const contributorData: Record<string, any> = await graphql(
+  if (!isBotAuthor && !isCopilotAuthor && process.env.REPO === 'github/docs') {
+    const contributorData: Record<string, unknown> = await graphql(
       `
         query ($author: String!) {
           user(login: $author) {
@@ -124,45 +190,83 @@ async function run() {
         },
       },
     )
-    const docsPRData =
-      contributorData.user.contributionsCollection.pullRequestContributionsByRepository.filter(
-        (item: Record<string, any>) => item.repository.nameWithOwner === 'github/docs',
-      )[0]
-    const prCount = docsPRData ? docsPRData.contributions.totalCount : 0
+    const user = contributorData.user as Record<string, unknown>
+    const contributionsCollection = user.contributionsCollection as Record<string, unknown>
+    const pullRequestContributions =
+      contributionsCollection.pullRequestContributionsByRepository as Array<Record<string, unknown>>
+    const docsPRData = pullRequestContributions.filter((item: Record<string, unknown>) => {
+      const repository = item.repository as Record<string, unknown>
+      return repository.nameWithOwner === 'github/docs'
+    })[0]
+    const prContributions = docsPRData
+      ? (docsPRData.contributions as Record<string, unknown>)
+      : undefined
+    const prCount = prContributions ? (prContributions.totalCount as number) : 0
 
-    const docsIssueData =
-      contributorData.user.contributionsCollection.issueContributionsByRepository.filter(
-        (item: Record<string, any>) => item.repository.nameWithOwner === 'github/docs',
-      )[0]
-    const issueCount = docsIssueData ? docsIssueData.contributions.totalCount : 0
+    const issueContributions = contributionsCollection.issueContributionsByRepository as Array<
+      Record<string, unknown>
+    >
+    const docsIssueData = issueContributions.filter((item: Record<string, unknown>) => {
+      const repository = item.repository as Record<string, unknown>
+      return repository.nameWithOwner === 'github/docs'
+    })[0]
+    const issueContributionsObj = docsIssueData
+      ? (docsIssueData.contributions as Record<string, unknown>)
+      : undefined
+    const issueCount = issueContributionsObj ? (issueContributionsObj.totalCount as number) : 0
 
     if (prCount + issueCount <= 1) {
       firstTimeContributor = true
     }
+    core.info(
+      `${process.env.AUTHOR_LOGIN} has ${prCount} PR and ${issueCount} issue contributions ` +
+        `to github/docs, so first time contributor=${!!firstTimeContributor}`,
+    )
+  } else {
+    core.info('Skipping first time contributor check (not a human author in github/docs)')
   }
   const turnaround = process.env.REPO === 'github/docs' ? 3 : 2
-  // Generate a mutation to populate fields for the new project item
+
+  const authorFieldValue = getAuthorFieldValue(
+    isCopilotAuthor,
+    copilotAssignee,
+    firstTimeContributor,
+  )
+  core.info(`Contributor field value: "${authorFieldValue}"`)
+
   const updateProjectV2ItemMutation = generateUpdateProjectV2ItemFieldMutation({
     item: newItemID,
-    author: firstTimeContributor ? ':star: first time contributor' : process.env.AUTHOR_LOGIN || '',
+    author: authorFieldValue,
     turnaround,
     feature,
   })
 
-  // Determine which variable to use for the contributor type
   let contributorType
-  if (await isDocsTeamMember(process.env.AUTHOR_LOGIN || '')) {
+  let contributorTypeReason
+  if (isCopilotAuthor || isBotAuthor) {
+    // Treat Copilot and bot-authored PRs as Docs team.
     contributorType = docsMemberTypeID
+    contributorTypeReason = 'Docs team (Copilot or bot author)'
+  } else if (await isDocsTeamMember(process.env.AUTHOR_LOGIN || '')) {
+    contributorType = docsMemberTypeID
+    contributorTypeReason = 'Docs team (docs team member)'
   } else if (await isGitHubOrgMember(process.env.AUTHOR_LOGIN || '')) {
     contributorType = hubberTypeID
+    contributorTypeReason = 'Hubber or partner (github org member)'
   } else if (process.env.REPO === 'github/docs') {
     contributorType = osContributorTypeID
+    contributorTypeReason = 'OS contributor (non-member in github/docs)'
   } else {
-    // use hubber as the fallback so that the PR doesn't get lost on the board
+    // Fall back to hubber so the PR stays visible on the board.
     contributorType = hubberTypeID
+    contributorTypeReason = 'Hubber or partner (fallback)'
   }
+  core.info(`Contributor type: ${contributorTypeReason}`)
 
-  console.log(`Populating fields for item: ${newItemID}`)
+  core.info(
+    `Populating fields for item ${newItemID}: Status="Ready for review", Size="${size}", ` +
+      `Feature="${feature}", review turnaround=${turnaround} weekdays`,
+  )
 
   await graphql(updateProjectV2ItemMutation, {
     project: projectID,
@@ -180,12 +284,16 @@ async function run() {
       authorization: `token ${process.env.TOKEN}`,
     },
   })
-  console.log('Done populating fields for item')
+  core.info('Done populating fields for item')
 
   return newItemID
 }
 
-run().catch((error) => {
+export { run }
+
+try {
+  await run()
+} catch (error) {
   console.log(`#ERROR# ${error}`)
   process.exit(1)
-})
+}
